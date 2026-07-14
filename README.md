@@ -1,196 +1,151 @@
 # STG Inventory Control System
 
-Sistema web de **gestión y control de inventarios** para la empresa **STG Technology & Logistics S.A.C**
+Web-based inventory management and control system for the company STG Technology & Logistics S.A.C.
 
-Arquitectura desacoplada: **SPA en React** (frontend) + **API REST en Spring Boot** (backend) sobre **PostgreSQL**.
-
----
-
-## 📋 Descripción
-
-Aplicación que optimiza el control de inventarios de una tienda de tecnología, garantizando:
-
-✅ **Trazabilidad completa** de entradas y salidas de mercadería
-✅ **Registro inalterable** en Kardex para auditoría
-✅ **Precisión del stock** en tiempo real
-✅ **Alertas automáticas** de reabastecimiento (stock bajo)
-✅ **Gestión de usuarios** con roles (Administrador, Almacenero, Vendedor)
+Decoupled architecture: React SPA (frontend) + Spring Boot REST API (backend) on top of PostgreSQL.
 
 ---
 
-## 🏗️ Arquitectura
+## Description
+
+Application that streamlines inventory control for a tech store, providing full traceability of incoming and outgoing merchandise, an unalterable Kardex log for auditing, real-time stock accuracy, automatic restocking alerts for low stock, and role-based user management (Administrator, Warehouse staff, Salesperson).
+
+---
+
+## Architecture
 
 ```
-┌──────────────────────┐        /api/*  (JSON)        ┌──────────────────────────┐
-│   Frontend (React)   │ ───────────────────────────► │   Backend (Spring Boot)  │
-│   Vite · puerto 5173 │ ◄─────────────────────────── │   API REST · puerto 8080 │
-└──────────────────────┘        sesión (cookie)       └────────────┬─────────────┘
-                                                                    │ JPA / Hibernate
-                                                                    ▼
-                                                          ┌──────────────────┐
-                                                          │   PostgreSQL 15  │
-                                                          │   (Docker)       │
-                                                          └──────────────────┘
+┌─────────────────────┐ /api/* (JSON) ┌────────────────────────┐
+│ Frontend (React) │ ───────────────────────► │ Backend (Spring Boot) │
+│ Vite · port 5173 │ ◄─────────────────────── │ REST API · port 8080 │
+└─────────────────────┘ session (cookie) └──────────┬───────────┘
+ │ JPA / Hibernate
+ ▼
+ ┌────────────────┐
+ │ PostgreSQL 15 │
+ │ (Docker) │
+ └────────────────┘
 ```
 
-- **React** renderiza toda la interfaz en el navegador.
-- **Spring Boot** expone únicamente endpoints REST (`/api/*`) que devuelven JSON.
-- La autenticación usa **sesión HTTP + cookies** (Spring Security), compartida entre login y llamadas del SPA.
-- En desarrollo, Vite hace **proxy** de `/api` y `/export` hacia el backend (sin CORS).
+React renders the entire UI in the browser. Spring Boot only exposes REST endpoints (`/api/*`) that return JSON. Authentication uses an HTTP session with cookies (Spring Security), shared between login and SPA calls. In development, Vite proxies `/api` and `/export` to the backend (no CORS needed).
 
 ---
 
-## 🛠️ Stack Tecnológico
+## Tech Stack
 
 ### Backend
-- **Java 21** · **Spring Boot 4**
-- **Spring Web** (API REST) · **Spring Security** (auth, roles, BCrypt)
-- **Spring Data JPA** / Hibernate
-- **PostgreSQL 15**
-- **Apache POI** (exportación a Excel `.xlsx`)
-- **Maven**
+
+Java 21, Spring Boot 4, Spring Web for the REST API, Spring Security for auth/roles/BCrypt, Spring Data JPA with Hibernate, PostgreSQL 15, Apache POI for Excel (.xlsx) export, and Maven.
 
 ### Frontend
-- **React 19** · **Vite 6**
-- **React Router 7** (navegación SPA)
-- **Bootstrap 5** · **Font Awesome 6** (estilos e iconos)
-- **Chart.js 4** + **react-chartjs-2** (gráficas del dashboard)
+
+React 19, Vite 6, React Router 7 for SPA navigation, Bootstrap 5 and Font Awesome 6 for styling and icons, and Chart.js 4 with react-chartjs-2 for the dashboard charts.
 
 ---
 
-## 📦 Instalación y ejecución
+## Installation and setup
 
-### Prerequisitos
-- Java 21+
-- Maven 3.9+ (o el wrapper `./mvnw` incluido)
-- Node.js 18+ y npm
-- Docker (para PostgreSQL) — o una instancia local de PostgreSQL 15
+### Prerequisites
 
-### 1. Clonar el repositorio
+Java 21+, Maven 3.9+ (or the included `./mvnw` wrapper), Node.js 18+ with npm, and Docker for PostgreSQL (or a local PostgreSQL 15 instance).
+
+### 1. Clone the repository
+
 ```bash
 git clone https://github.com/swiftdeskk/stg-inventory-control.git
 cd stg-inventory-control
 ```
 
-### 2. Levantar la base de datos (Docker)
+### 2. Start the database (Docker)
+
 ```bash
 docker-compose up -d
 ```
-Esto crea PostgreSQL con la base `techstore_db` (usuario `admin_techstore` / `password123`).
-La configuración vive en [`src/main/resources/application.properties`](src/main/resources/application.properties).
 
-### 3. Levantar el backend (API REST — puerto 8080)
+This creates PostgreSQL with the `techstore_db` database (user `admin_techstore` / password `password123`). The configuration lives in `src/main/resources/application.properties`.
+
+### 3. Start the backend (REST API, port 8080)
+
 ```bash
 ./mvnw spring-boot:run
 ```
-Al primer arranque se crean los roles y el usuario administrador por defecto.
 
-### 4. Levantar el frontend (React — puerto 5173)
+On first startup, the default roles and administrator user are created automatically.
+
+### 4. Start the frontend (React, port 5173)
+
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-### 5. Abrir la aplicación
-```
-http://localhost:5173
-```
+### 5. Open the application
+
+`http://localhost:5173`
+
+## Default user
+
+The first time the backend starts, a default administrator account is created automatically with username `admin` and password `123456`. Warehouse staff and Salesperson users are created from the Users module using the administrator account.
 
 ---
 
-## 👤 Usuario por defecto
+## REST API (overview)
 
-Al iniciar el backend por primera vez se crea automáticamente:
+Authentication endpoints (`POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`) are public or authenticated depending on the action. The Dashboard (`GET /api/dashboard`, `GET /api/dashboard/stock-bajo`) requires authentication. Categories and Brands (`/api/categorias`, `/api/marcas`) support full CRUD plus a status toggle, restricted to ADMIN and ALMACENERO. Products (`/api/productos`) allow authenticated reads and restrict writes to ADMIN and ALMACENERO. Incoming stock entries (`/api/entradas`) are restricted to ADMIN and ALMACENERO, while outgoing entries (`/api/salidas`) also allow VENDEDOR. Movements (`/api/movimientos`) are available to any authenticated user. Users and Roles endpoints are restricted to ADMIN. Excel exports are available at `/export/productos.xlsx` and `/export/movimientos.xlsx` for authenticated users.
 
-| Usuario | Contraseña | Rol   |
-|---------|------------|-------|
-| `admin` | `123456`   | ADMIN |
-
-Los usuarios **Almacenero** y **Vendedor** se crean desde el módulo *Usuarios* con la cuenta de administrador.
+Error responses are returned as uniform JSON (`{ "mensaje": "..." }`) with the corresponding HTTP status code (400/401/403/500).
 
 ---
 
-## 🔌 API REST (resumen)
-
-| Recurso        | Endpoints principales                                                        | Acceso                          |
-|----------------|------------------------------------------------------------------------------|---------------------------------|
-| Autenticación  | `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/me`        | Público / autenticado           |
-| Dashboard      | `GET /api/dashboard` · `GET /api/dashboard/stock-bajo[/count]`               | Autenticado                     |
-| Categorías     | `GET/POST/PUT/DELETE /api/categorias` · `POST /api/categorias/{id}/estado`   | ADMIN, ALMACENERO               |
-| Marcas         | `GET/POST/PUT/DELETE /api/marcas` · `POST /api/marcas/{id}/estado`           | ADMIN, ALMACENERO               |
-| Productos      | `GET /api/productos[/activos]` · `POST/PUT/DELETE` · `GET /validar-sku`      | Lectura: autenticado · Escritura: ADMIN, ALMACENERO |
-| Entradas       | `GET/POST /api/entradas`                                                     | ADMIN, ALMACENERO               |
-| Salidas        | `GET/POST /api/salidas`                                                      | ADMIN, ALMACENERO, VENDEDOR     |
-| Movimientos    | `GET /api/movimientos`                                                       | Autenticado                     |
-| Usuarios       | `GET/POST/PUT /api/usuarios` · `POST /api/usuarios/{id}/bloqueo`             | ADMIN                           |
-| Roles          | `GET /api/roles[/activos]` · `POST/PUT`                                      | ADMIN                           |
-| Exportación    | `GET /export/productos.xlsx` · `GET /export/movimientos.xlsx`               | Autenticado                     |
-
-Respuestas de error uniformes en JSON: `{ "mensaje": "..." }` con el código HTTP correspondiente (400/401/403/500).
-
----
-
-## 📂 Estructura del proyecto
+## Project structure
 
 ```
 stg-inventory-control/
-├── docker-compose.yml              # PostgreSQL
-├── pom.xml                         # Backend (Maven)
+├── docker-compose.yml       # PostgreSQL
+├── pom.xml                  # Backend (Maven)
 ├── src/main/java/com/techstore/tech_store_project/
 │   ├── controller/
-│   │   ├── api/                    # @RestController — endpoints /api/* (JSON)
-│   │   └── ExportController.java   # Exportación a Excel (.xlsx)
-│   ├── model/                      # Entidades JPA
-│   ├── repository/                # Repositorios Spring Data
-│   ├── service/                    # Lógica de negocio y listeners de login
-│   └── config/                     # SecurityConfig, DataInitializer, manejo de errores
+│   │   ├── api/             # @RestController — /api/* endpoints (JSON)
+│   │   └── ExportController.java  # Excel (.xlsx) export
+│   ├── model/               # JPA entities
+│   ├── repository/          # Spring Data repositories
+│   ├── service/             # Business logic and login listeners
+│   └── config/              # SecurityConfig, DataInitializer, error handling
 ├── src/main/resources/
-│   └── application.properties      # Configuración de BD y JPA
-└── frontend/                       # SPA React (Vite)
+│   └── application.properties  # DB and JPA configuration
+└── frontend/                # React SPA (Vite)
     ├── package.json
-    ├── vite.config.js              # Proxy /api y /export → :8080
+    ├── vite.config.js       # Proxies /api and /export to :8080
     └── src/
-        ├── api/                    # Cliente HTTP central
-        ├── context/               # Auth y tema
-        ├── components/            # Layout, Navbar, Sidebar, Modal, etc.
-        └── pages/                 # Login, Dashboard, Productos, Categorías…
+        ├── api/             # Central HTTP client
+        ├── context/         # Auth and theme
+        ├── components/      # Layout, Navbar, Sidebar, Modal, etc.
+        └── pages/           # Login, Dashboard, Products, Categories...
 ```
 
 ---
 
-## 🔑 Características destacadas
+## Key features
 
-### Seguridad
-- Contraseñas cifradas con **BCrypt**
-- **Bloqueo de cuenta** tras 3 intentos fallidos
-- Control de acceso por **roles** (ADMIN / ALMACENERO / VENDEDOR)
-- API sin estado de vistas: respuestas **401/403 en JSON**
+### Security
 
-### Kardex (movimientos)
-- Registro **inalterable** de entradas y salidas
-- Trazabilidad: fecha, hora, usuario, producto y cantidad
-- Validación de stock disponible en las salidas
-- Consulta e historial con filtros
+Passwords are encrypted with BCrypt, accounts lock after 3 failed login attempts, access control is role-based (ADMIN / ALMACENERO / VENDEDOR), and the API is view-stateless, returning 401/403 responses in JSON.
+
+### Kardex (movements)
+
+Incoming and outgoing movements are recorded in an unalterable log with full traceability of date, time, user, product and quantity. Available stock is validated on every outgoing movement, and history can be queried with filters.
 
 ### Dashboard
-- Totales de productos, categorías, marcas, entradas y salidas
-- Valor total del inventario
-- Gráfica de productos por categoría y movimientos por mes
-- **Alertas de stock bajo** en tiempo real
+
+Shows totals for products, categories, brands, incoming and outgoing movements, the total inventory value, a chart of products by category and movements by month, and real-time low-stock alerts.
 
 ---
 
-## 👨‍💻 Autores
+## Authors
 
-- Quispe Sánchez Juan André
-- Mauricio Lopez Sebastian Alessandro
-- Salazar Bustamante Angelo Gianpiero
-- Cerna Martinez Arian
-- Sullcapuma Bustamante Jaren John
+Quispe Sánchez Juan André, Mauricio Lopez Sebastian Alessandro, Salazar Bustamante Angelo Gianpiero, Cerna Martinez Arian, Sullcapuma Bustamante Jaren John.
 
----
+## License
 
-## 📄 Licencia
-
-Proyecto académico — UTP 2026
+Academic project — UTP 2026
